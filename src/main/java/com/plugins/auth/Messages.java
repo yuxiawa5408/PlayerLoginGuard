@@ -11,6 +11,15 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
+/**
+ * ClassName: Messages
+ * Package: com.plugins.auth
+ * Description: 提示消息管理类，负责加载 messages.yml 和 messages_en.yml 并替换占位符。
+ *
+ * @Author 雨汐Lur
+ * @Create 2026/12/7 20:45
+ * @Version 1.0
+ */
 public final class Messages {
     private final JavaPlugin plugin;
     private final File file;

@@ -10,7 +10,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 /**
  * ClassName: MyListener
  * Package: com.plugins.listener
- * Description:
+ * Description: 玩家进服监听器，负责播放进服音效并设置欢迎播报。
  *
  * @Author 雨汐Lur
  * @Create 2026/1/30 15:36

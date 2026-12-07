@@ -10,7 +10,7 @@ import java.util.UUID;
 /**
  * ClassName: FunCommand
  * Package: com.plugins.test
- * Description:
+ * Description: 原有 /fun 命令执行器，控制内存显示、物品栏音效和速度显示开关。
  *
  * @Author 雨汐Lur
  * @Create 2026/2/1 23:27

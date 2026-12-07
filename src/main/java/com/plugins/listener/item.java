@@ -9,7 +9,7 @@ import org.bukkit.event.player.PlayerItemHeldEvent;
 /**
  * ClassName: item
  * Package: com.plugins.listener
- * Description:
+ * Description: 物品栏切换监听器，在切换快捷栏物品时播放提示音。
  *
  * @Author 雨汐Lur
  * @Create 2026/1/31 14:07

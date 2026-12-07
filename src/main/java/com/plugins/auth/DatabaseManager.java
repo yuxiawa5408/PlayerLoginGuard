@@ -3,7 +3,6 @@ package com.plugins.auth;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import com.zaxxer.hikari.HikariPoolMXBean;
-
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -16,6 +15,15 @@ import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+/**
+ * ClassName: DatabaseManager
+ * Package: com.plugins.auth
+ * Description: MySQL 数据库管理类，负责 HikariCP 连接池、建表、账户和审计数据操作。
+ *
+ * @Author 雨汐Lur
+ * @Create 2026/12/7 20:45
+ * @Version 1.0
+ */
 public final class DatabaseManager {
     private static final Pattern SAFE_DATABASE_NAME = Pattern.compile("[A-Za-z0-9_]+");
     private static final int SCHEMA_VERSION = 2;

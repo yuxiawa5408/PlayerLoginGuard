@@ -30,10 +30,18 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-
 import java.util.Locale;
 import java.util.Set;
 
+/**
+ * ClassName: AuthListener
+ * Package: com.plugins.auth
+ * Description: 登录系统事件监听器，处理登录前检查、冻结、交互限制和超时踢出。
+ *
+ * @Author 雨汐Lur
+ * @Create 2026/12/7 20:45
+ * @Version 1.0
+ */
 public final class AuthListener implements Listener {
     private static final Set<String> ALLOWED_COMMANDS = Set.of(
             "/login", "/l",

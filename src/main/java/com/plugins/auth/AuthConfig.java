@@ -2,9 +2,17 @@ package com.plugins.auth;
 
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
-
 import java.io.File;
 
+/**
+ * ClassName: AuthConfig
+ * Package: com.plugins.auth
+ * Description: 登录系统配置读取类，负责加载 auth.yml 中的数据库、限流和超时配置。
+ *
+ * @Author 雨汐Lur
+ * @Create 2026/12/7 20:45
+ * @Version 1.0
+ */
 public final class AuthConfig {
     private final String host;
     private final int port;

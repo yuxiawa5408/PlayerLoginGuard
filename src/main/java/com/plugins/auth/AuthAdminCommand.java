@@ -12,6 +12,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * ClassName: AuthAdminCommand
+ * Package: com.plugins.auth
+ * Description: 管理员账户命令执行器，处理状态查询、重置密码、注销、审计和重载。
+ *
+ * @Author 雨汐Lur
+ * @Create 2026/12/7 20:45
+ * @Version 1.0
+ */
 public final class AuthAdminCommand implements CommandExecutor, TabCompleter {
     private final AuthManager auth;
     private final Messages messages;

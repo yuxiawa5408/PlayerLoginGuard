@@ -20,7 +20,6 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,6 +28,15 @@ import java.util.HashMap;
 import java.util.UUID;
 import java.util.logging.Logger;
 
+/**
+ * ClassName: Plugins
+ * Package: com.plugins.test
+ * Description: 插件主类，负责初始化原有功能、登录账户系统、命令和事件监听器。
+ *
+ * @Author 雨汐Lur
+ * @Create 2026/1/30 15:36
+ * @Version 1.0
+ */
 public final class Plugins extends JavaPlugin {
 
     public final Logger logger = getLogger();

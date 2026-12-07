@@ -19,6 +19,15 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
+/**
+ * ClassName: AuthManager
+ * Package: com.plugins.auth
+ * Description: 登录状态管理核心，负责注册、登录、重置密码、冻结、提示、限流和审计。
+ *
+ * @Author 雨汐Lur
+ * @Create 2026/12/7 20:45
+ * @Version 1.0
+ */
 public final class AuthManager {
     private final JavaPlugin plugin;
     private final AuthConfig config;

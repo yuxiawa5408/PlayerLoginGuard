@@ -5,11 +5,19 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
-
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * ClassName: AuthCommand
+ * Package: com.plugins.auth
+ * Description: 玩家账户命令执行器，处理 /register、/login 和 /resetpwd。
+ *
+ * @Author 雨汐Lur
+ * @Create 2026/12/7 20:45
+ * @Version 1.0
+ */
 public final class AuthCommand implements CommandExecutor, TabCompleter {
     private final AuthManager auth;
     private final Messages messages;

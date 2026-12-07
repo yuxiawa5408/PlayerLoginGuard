@@ -7,6 +7,15 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+/**
+ * ClassName: LegacyChatListener
+ * Package: com.plugins.auth
+ * Description: Spigot 兼容聊天监听器，阻止未登录玩家发送聊天消息。
+ *
+ * @Author 雨汐Lur
+ * @Create 2026/12/7 20:45
+ * @Version 1.0
+ */
 public final class LegacyChatListener implements Listener {
     private final JavaPlugin plugin;
     private final AuthManager auth;

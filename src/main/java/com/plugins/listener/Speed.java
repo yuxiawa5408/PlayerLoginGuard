@@ -7,11 +7,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 
-
 /**
  * ClassName: Speed
  * Package: com.plugins.listener
- * Description:
+ * Description: 玩家移动速度监听器，在 ActionBar 显示当前移动速度。
  *
  * @Author 雨汐Lur
  * @Create 2026/1/31 00:18

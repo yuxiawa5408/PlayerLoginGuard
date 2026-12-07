@@ -12,9 +12,11 @@ import java.util.Locale;
 
 public final class AuthCommand implements CommandExecutor, TabCompleter {
     private final AuthManager auth;
+    private final Messages messages;
 
-    public AuthCommand(AuthManager auth) {
+    public AuthCommand(AuthManager auth, Messages messages) {
         this.auth = auth;
+        this.messages = messages;
     }
 
     @Override
@@ -25,7 +27,7 @@ public final class AuthCommand implements CommandExecutor, TabCompleter {
             String[] args
     ) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§c该命令只能由玩家使用");
+            messages.send(sender, "auth.only-player");
             return true;
         }
 
@@ -34,30 +36,30 @@ public final class AuthCommand implements CommandExecutor, TabCompleter {
         switch (name) {
             case "login" -> {
                 if (auth.isLoggedIn(player)) {
-                    player.sendMessage("§c你已经登录了");
+                    messages.send(player, "login.already");
                     return true;
                 }
 
                 if (args.length != 1) {
-                    player.sendMessage("§e用法：/login 密码");
+                    messages.send(player, "login.usage");
                     return true;
                 }
 
-                auth.login(player, args[0], player::sendMessage);
+                auth.login(player, args[0], message -> player.sendMessage(message));
             }
 
             case "register" -> {
                 if (args.length != 2) {
-                    player.sendMessage("§e用法：/register 密码 确认密码");
+                    messages.send(player, "register.usage");
                     return true;
                 }
 
-                auth.register(player, args[0], args[1], player::sendMessage);
+                auth.register(player, args[0], args[1], message -> player.sendMessage(message));
             }
 
             case "resetpwd" -> {
                 if (args.length != 3) {
-                    player.sendMessage("§e用法：/resetpwd 玩家ID 原密码 新密码");
+                    messages.send(player, "reset.usage");
                     return true;
                 }
 
@@ -66,7 +68,7 @@ public final class AuthCommand implements CommandExecutor, TabCompleter {
                         args[0],
                         args[1],
                         args[2],
-                        player::sendMessage
+                        message -> player.sendMessage(message)
                 );
             }
 

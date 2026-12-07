@@ -1,0 +1,63 @@
+prompt:
+  header: "&8&m--------------------------------"
+  title: "&e请先登录或注册账户"
+  register: "&a注册：&f/register 密码 密码"
+  login: "&a登录：&f/login 密码"
+  reset: "&a重置：&f/resetpwd 你的ID 原密码 新密码"
+  timeout: "&c{seconds} 秒内未登录将被踢出"
+  footer: "&8&m--------------------------------"
+
+login:
+  usage: "&e用法：/login 密码"
+  success: "&a登录成功，欢迎回来！"
+  already: "&c你已经登录了"
+  no-account: "&c你还没有注册，请先 /register 密码 密码"
+  wrong: "&c密码错误"
+  remaining: "&c密码错误，还可以尝试 {remaining} 次"
+  locked: "&c密码错误次数过多，请 {seconds} 秒后再试"
+  cooldown: "&c操作太快，请 {seconds} 秒后再试"
+
+register:
+  usage: "&e用法：/register 密码 确认密码"
+  success: "&a注册成功，请使用 /login 密码 登录"
+  already: "&c你已经注册过了，请直接 /login 密码"
+  mismatch: "&c两次输入的密码不一致"
+  too-short: "&c密码长度必须在 6-64 位之间"
+  cooldown: "&c注册太频繁，请 {seconds} 秒后再试"
+  ip-cooldown: "&c该网络注册太频繁，请 {seconds} 秒后再试"
+  duplicate: "&c该账号已经注册过了"
+  failed: "&c注册失败，请稍后再试"
+
+reset:
+  usage: "&e用法：/resetpwd 玩家ID 原密码 新密码"
+  not-logged-in: "&c请先登录"
+  only-self: "&c只能重置自己的密码"
+  too-short: "&c新密码长度必须在 6-64 位之间"
+  no-account: "&c账号数据不存在"
+  old-wrong: "&c原密码错误"
+  success: "&a密码已重置，请重新登录"
+  failed: "&c重置密码失败，请稍后再试"
+
+auth:
+  only-player: "&c该命令只能由玩家使用"
+  not-logged-in: "&c请先登录或注册"
+  no-permission: "&c你没有权限使用这个命令"
+  unknown-command: "&c未知子命令"
+  database-query-failed: "&c查询账户失败，请查看控制台"
+  player-not-found: "&c找不到玩家账户：{player}"
+  timeout-kick: "&c登录超时，请在 {seconds} 秒内登录"
+  database-unavailable: "&c登录系统暂时不可用，请联系管理员"
+
+
+admin:
+  usage: "&e/authadmin status\n&e/authadmin reset <玩家> <新密码>\n&e/authadmin unregister <玩家>\n&e/authadmin audit [数量]\n&e/authadmin reload"
+  status: "&e{status}"
+  reset-usage: "&e用法：/authadmin reset <玩家> <新密码>"
+  reset-success: "&a已重置 {player} 的密码"
+  unregister-usage: "&e用法：/authadmin unregister <玩家>"
+  unregister-success: "&a已注销账号：{player}"
+  audit-usage: "&e用法：/authadmin audit [数量]"
+  audit-header: "&e最近 {count} 条审计日志："
+  audit-empty: "&7暂无审计日志"
+  audit-line: "&7{time} &f{player} &b{action} &7{detail} &8{ip}"
+  reload-success: "&amessages.yml 已重新加载（数据库配置需重启生效）"

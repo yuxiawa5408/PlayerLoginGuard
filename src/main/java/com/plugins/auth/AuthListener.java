@@ -1,6 +1,5 @@
 package com.plugins.auth;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -14,15 +13,22 @@ import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Locale;
@@ -37,10 +43,12 @@ public final class AuthListener implements Listener {
 
     private final JavaPlugin plugin;
     private final AuthManager auth;
+    private final Messages messages;
 
-    public AuthListener(JavaPlugin plugin, AuthManager auth) {
+    public AuthListener(JavaPlugin plugin, AuthManager auth, Messages messages) {
         this.plugin = plugin;
         this.auth = auth;
+        this.messages = messages;
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -51,7 +59,7 @@ public final class AuthListener implements Listener {
             plugin.getLogger().severe("加载账户失败: " + e.getMessage());
             event.disallow(
                     AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-                    "§c登录系统暂时不可用，请联系管理员"
+                    messages.get("auth.database-unavailable")
             );
         }
     }
@@ -92,19 +100,6 @@ public final class AuthListener implements Listener {
     }
 
     @EventHandler
-    public void onChat(AsyncPlayerChatEvent event) {
-        Player player = event.getPlayer();
-
-        if (auth.isLoggedIn(player)) {
-            return;
-        }
-
-        event.setCancelled(true);
-        Bukkit.getScheduler().runTask(plugin, () ->
-                player.sendMessage("§c请先登录或注册"));
-    }
-
-    @EventHandler
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
 
@@ -118,7 +113,7 @@ public final class AuthListener implements Listener {
 
         if (!ALLOWED_COMMANDS.contains(command)) {
             event.setCancelled(true);
-            player.sendMessage("§c请先登录或注册");
+            messages.send(player, "auth.not-logged-in");
         }
     }
 
@@ -194,6 +189,62 @@ public final class AuthListener implements Listener {
     public void onFood(FoodLevelChangeEvent event) {
         if (event.getEntity() instanceof Player player
                 && !auth.isLoggedIn(player)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onInteractEntity(PlayerInteractEntityEvent event) {
+        if (!auth.isLoggedIn(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onBucketEmpty(PlayerBucketEmptyEvent event) {
+        if (!auth.isLoggedIn(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onBucketFill(PlayerBucketFillEvent event) {
+        if (!auth.isLoggedIn(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onSwapHands(PlayerSwapHandItemsEvent event) {
+        if (!auth.isLoggedIn(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onToggleFlight(PlayerToggleFlightEvent event) {
+        if (!auth.isLoggedIn(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onItemConsume(PlayerItemConsumeEvent event) {
+        if (!auth.isLoggedIn(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onArmorStand(PlayerArmorStandManipulateEvent event) {
+        if (!auth.isLoggedIn(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onTeleport(PlayerTeleportEvent event) {
+        if (!auth.isLoggedIn(event.getPlayer())) {
             event.setCancelled(true);
         }
     }

@@ -1,5 +1,5 @@
-name: plugins
-version: '2.0.0'
+name: PlayerLoginGuard
+version: '2.1.0'
 main: com.plugins.test.Plugins
 api-version: '1.21'
 authors: [ yuxiluer ]
@@ -23,3 +23,14 @@ commands:
   resetpwd:
     description: 重置自己的密码
     usage: /resetpwd <玩家ID> <原密码> <新密码>
+
+  authadmin:
+    description: 管理登录账户
+    usage: /authadmin <status|reset|unregister|audit|reload>
+    permission: auth.admin
+    permission-message: "§c你没有权限使用这个命令"
+
+permissions:
+  auth.admin:
+    description: 允许管理玩家账户
+    default: op

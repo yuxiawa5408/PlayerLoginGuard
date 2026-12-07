@@ -6,7 +6,17 @@ mysql:
   password: "change_me"
   useSSL: false
   allowPublicKeyRetrieval: true
+  pool-size: 10
+  connection-timeout-ms: 5000
 
 auth:
+  language: zh
   timeout-seconds: 60
   prompt-interval-seconds: 5
+  bcrypt-cost: 12
+  max-login-attempts: 5
+  lockout-seconds: 300
+  login-cooldown-seconds: 1
+  register-cooldown-seconds: 60
+  audit-retention-days: 30
+  audit-cleanup-interval-minutes: 360

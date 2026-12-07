@@ -1,10 +1,14 @@
 package com.plugins.test;
 
+import com.plugins.auth.AuthAdminCommand;
 import com.plugins.auth.AuthCommand;
 import com.plugins.auth.AuthConfig;
 import com.plugins.auth.AuthListener;
 import com.plugins.auth.AuthManager;
 import com.plugins.auth.DatabaseManager;
+import com.plugins.auth.LegacyChatListener;
+import com.plugins.auth.Messages;
+import com.plugins.auth.PaperChatListener;
 import com.plugins.listener.MyListener;
 import com.plugins.listener.Speed;
 import com.plugins.listener.item;
@@ -17,6 +21,10 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.logging.Logger;
@@ -62,7 +70,42 @@ public final class Plugins extends JavaPlugin {
         }.runTaskTimer(this, 0, 1);
     }
 
+    private void migrateLegacyConfigs() {
+        File newFolder = getDataFolder();
+        File legacyFolder = new File(newFolder.getParentFile(), "plugins");
+
+        if (legacyFolder.equals(newFolder)) {
+            return;
+        }
+
+        if (!newFolder.exists() && !newFolder.mkdirs()) {
+            getLogger().warning("无法创建配置目录：" + newFolder.getAbsolutePath());
+            return;
+        }
+
+        for (String fileName : new String[]{"auth.yml", "messages.yml", "messages_en.yml"}) {
+            File oldFile = new File(legacyFolder, fileName);
+            File newFile = new File(newFolder, fileName);
+
+            if (!oldFile.isFile() || newFile.exists()) {
+                continue;
+            }
+
+            try {
+                Files.copy(
+                        oldFile.toPath(),
+                        newFile.toPath(),
+                        StandardCopyOption.COPY_ATTRIBUTES
+                );
+                getLogger().info("已从旧配置目录迁移 " + fileName);
+            } catch (IOException e) {
+                getLogger().warning("迁移配置失败 " + fileName + ": " + e.getMessage());
+            }
+        }
+    }
+
     private void initAuth() {
+        migrateLegacyConfigs();
         AuthConfig authConfig = AuthConfig.load(this);
         databaseManager = new DatabaseManager(authConfig);
 
@@ -75,10 +118,26 @@ public final class Plugins extends JavaPlugin {
             return;
         }
 
-        authManager = new AuthManager(this, authConfig, databaseManager);
-        getServer().getPluginManager().registerEvents(new AuthListener(this, authManager), this);
+        Messages messages = new Messages(this, authConfig);
+        authManager = new AuthManager(this, authConfig, databaseManager, messages);
+        getServer().getPluginManager().registerEvents(
+                new AuthListener(this, authManager, messages),
+                this
+        );
 
-        AuthCommand authCommand = new AuthCommand(authManager);
+        if (classExists("io.papermc.paper.event.player.AsyncChatEvent")) {
+            getServer().getPluginManager().registerEvents(
+                    new PaperChatListener(this, authManager, messages),
+                    this
+            );
+        } else {
+            getServer().getPluginManager().registerEvents(
+                    new LegacyChatListener(this, authManager, messages),
+                    this
+            );
+        }
+
+        AuthCommand authCommand = new AuthCommand(authManager, messages);
 
         for (String commandName : new String[]{"login", "register", "resetpwd"}) {
             var command = getCommand(commandName);
@@ -88,7 +147,28 @@ public final class Plugins extends JavaPlugin {
             }
         }
 
+        AuthAdminCommand adminCommand = new AuthAdminCommand(authManager, messages);
+        var admin = getCommand("authadmin");
+        if (admin != null) {
+            admin.setExecutor(adminCommand);
+            admin.setTabCompleter(adminCommand);
+        }
+
+        authManager.startAuditCleanup();
+
+        // 如果插件被重载，在线玩家不会自动走 PlayerJoinEvent，需要重新冻结。
+        authManager.handleExistingPlayers();
+
         getLogger().info("登录账户系统已启动。");
+    }
+
+    private boolean classExists(String className) {
+        try {
+            Class.forName(className);
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
     }
 
     private void updateScoreboard(Player player) {
@@ -128,6 +208,9 @@ public final class Plugins extends JavaPlugin {
         // Plugin shutdown logic
         if (authManager != null) {
             authManager.shutdown();
+        }
+        if (databaseManager != null) {
+            databaseManager.close();
         }
         System.out.println("插件已被卸载！");
     }

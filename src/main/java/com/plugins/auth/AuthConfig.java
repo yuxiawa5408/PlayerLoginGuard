@@ -13,8 +13,18 @@ public final class AuthConfig {
     private final String password;
     private final boolean useSSL;
     private final boolean allowPublicKeyRetrieval;
+    private final int poolSize;
+    private final int connectionTimeoutMs;
     private final int timeoutSeconds;
     private final int promptIntervalSeconds;
+    private final int bcryptCost;
+    private final int maxLoginAttempts;
+    private final int lockoutSeconds;
+    private final int loginCooldownSeconds;
+    private final int registerCooldownSeconds;
+    private final int auditRetentionDays;
+    private final int auditCleanupIntervalMinutes;
+    private final String language;
 
     private AuthConfig(
             String host,
@@ -24,8 +34,18 @@ public final class AuthConfig {
             String password,
             boolean useSSL,
             boolean allowPublicKeyRetrieval,
+            int poolSize,
+            int connectionTimeoutMs,
             int timeoutSeconds,
-            int promptIntervalSeconds
+            int promptIntervalSeconds,
+            int bcryptCost,
+            int maxLoginAttempts,
+            int lockoutSeconds,
+            int loginCooldownSeconds,
+            int registerCooldownSeconds,
+            int auditRetentionDays,
+            int auditCleanupIntervalMinutes,
+            String language
     ) {
         this.host = host;
         this.port = port;
@@ -34,8 +54,18 @@ public final class AuthConfig {
         this.password = password;
         this.useSSL = useSSL;
         this.allowPublicKeyRetrieval = allowPublicKeyRetrieval;
+        this.poolSize = poolSize;
+        this.connectionTimeoutMs = connectionTimeoutMs;
         this.timeoutSeconds = timeoutSeconds;
         this.promptIntervalSeconds = promptIntervalSeconds;
+        this.bcryptCost = bcryptCost;
+        this.maxLoginAttempts = maxLoginAttempts;
+        this.lockoutSeconds = lockoutSeconds;
+        this.loginCooldownSeconds = loginCooldownSeconds;
+        this.registerCooldownSeconds = registerCooldownSeconds;
+        this.auditRetentionDays = auditRetentionDays;
+        this.auditCleanupIntervalMinutes = auditCleanupIntervalMinutes;
+        this.language = language;
     }
 
     public static AuthConfig load(JavaPlugin plugin) {
@@ -54,8 +84,19 @@ public final class AuthConfig {
         String password = config.getString("mysql.password", "change_me");
         boolean useSSL = config.getBoolean("mysql.useSSL", false);
         boolean allowPublicKeyRetrieval = config.getBoolean("mysql.allowPublicKeyRetrieval", true);
-        int timeoutSeconds = config.getInt("auth.timeout-seconds", 60);
-        int promptIntervalSeconds = config.getInt("auth.prompt-interval-seconds", 5);
+        int poolSize = Math.max(2, config.getInt("mysql.pool-size", 10));
+        int connectionTimeoutMs = Math.max(1000, config.getInt("mysql.connection-timeout-ms", 5000));
+
+        int timeoutSeconds = Math.max(10, config.getInt("auth.timeout-seconds", 60));
+        int promptIntervalSeconds = Math.max(1, config.getInt("auth.prompt-interval-seconds", 5));
+        int bcryptCost = Math.min(14, Math.max(10, config.getInt("auth.bcrypt-cost", 12)));
+        int maxLoginAttempts = Math.max(1, config.getInt("auth.max-login-attempts", 5));
+        int lockoutSeconds = Math.max(10, config.getInt("auth.lockout-seconds", 300));
+        int loginCooldownSeconds = Math.max(0, config.getInt("auth.login-cooldown-seconds", 1));
+        int registerCooldownSeconds = Math.max(0, config.getInt("auth.register-cooldown-seconds", 60));
+        int auditRetentionDays = Math.max(0, config.getInt("auth.audit-retention-days", 30));
+        int auditCleanupIntervalMinutes = Math.max(10, config.getInt("auth.audit-cleanup-interval-minutes", 360));
+        String language = config.getString("auth.language", "zh");
 
         plugin.getLogger().warning("========================================");
         plugin.getLogger().warning("请配置 MySQL 登录信息：plugins/" + plugin.getName() + "/auth.yml");
@@ -74,8 +115,18 @@ public final class AuthConfig {
                 password,
                 useSSL,
                 allowPublicKeyRetrieval,
+                poolSize,
+                connectionTimeoutMs,
                 timeoutSeconds,
-                promptIntervalSeconds
+                promptIntervalSeconds,
+                bcryptCost,
+                maxLoginAttempts,
+                lockoutSeconds,
+                loginCooldownSeconds,
+                registerCooldownSeconds,
+                auditRetentionDays,
+                auditCleanupIntervalMinutes,
+                language
         );
     }
 
@@ -85,8 +136,8 @@ public final class AuthConfig {
                 + "&allowPublicKeyRetrieval=" + allowPublicKeyRetrieval
                 + "&characterEncoding=utf8"
                 + "&serverTimezone=Asia/Shanghai"
-                + "&connectTimeout=5000"
-                + "&socketTimeout=5000";
+                + "&connectTimeout=" + connectionTimeoutMs
+                + "&socketTimeout=" + connectionTimeoutMs;
     }
 
     public String serverJdbcUrl() {
@@ -95,8 +146,8 @@ public final class AuthConfig {
                 + "&allowPublicKeyRetrieval=" + allowPublicKeyRetrieval
                 + "&characterEncoding=utf8"
                 + "&serverTimezone=Asia/Shanghai"
-                + "&connectTimeout=5000"
-                + "&socketTimeout=5000";
+                + "&connectTimeout=" + connectionTimeoutMs
+                + "&socketTimeout=" + connectionTimeoutMs;
     }
 
     public String database() {
@@ -111,11 +162,51 @@ public final class AuthConfig {
         return password;
     }
 
+    public int poolSize() {
+        return poolSize;
+    }
+
+    public int connectionTimeoutMs() {
+        return connectionTimeoutMs;
+    }
+
     public int timeoutSeconds() {
         return timeoutSeconds;
     }
 
     public int promptIntervalSeconds() {
         return promptIntervalSeconds;
+    }
+
+    public int bcryptCost() {
+        return bcryptCost;
+    }
+
+    public int maxLoginAttempts() {
+        return maxLoginAttempts;
+    }
+
+    public int lockoutSeconds() {
+        return lockoutSeconds;
+    }
+
+    public int loginCooldownSeconds() {
+        return loginCooldownSeconds;
+    }
+
+    public int registerCooldownSeconds() {
+        return registerCooldownSeconds;
+    }
+
+    public int auditRetentionDays() {
+        return auditRetentionDays;
+    }
+
+    public int auditCleanupIntervalMinutes() {
+        return auditCleanupIntervalMinutes;
+    }
+
+    public String language() {
+        return language;
     }
 }

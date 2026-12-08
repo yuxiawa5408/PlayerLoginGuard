@@ -7,6 +7,7 @@ import com.plugins.auth.AuthListener;
 import com.plugins.auth.AuthManager;
 import com.plugins.auth.DatabaseManager;
 import com.plugins.auth.LegacyChatListener;
+import com.plugins.auth.LoginWorldManager;
 import com.plugins.auth.Messages;
 import com.plugins.auth.PaperChatListener;
 import com.plugins.listener.MyListener;
@@ -127,7 +128,18 @@ public final class Plugins extends JavaPlugin {
         }
 
         Messages messages = new Messages(this, authConfig);
-        authManager = new AuthManager(this, authConfig, databaseManager, messages);
+        LoginWorldManager loginWorld = new LoginWorldManager(this, authConfig, databaseManager);
+
+        try {
+            loginWorld.initialize();
+        } catch (Exception e) {
+            getLogger().severe("创建登录虚空世界失败，登录系统无法启动！");
+            e.printStackTrace();
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        authManager = new AuthManager(this, authConfig, databaseManager, messages, loginWorld);
         getServer().getPluginManager().registerEvents(
                 new AuthListener(this, authManager, messages),
                 this

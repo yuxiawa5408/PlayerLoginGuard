@@ -4,7 +4,6 @@ import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
-
 import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -25,6 +24,7 @@ public final class Messages {
     private final File file;
     private final String resourceName;
     private YamlConfiguration config;
+    private YamlConfiguration defaults;
 
     public Messages(JavaPlugin plugin, AuthConfig authConfig) {
         this.plugin = plugin;
@@ -57,7 +57,7 @@ public final class Messages {
 
         try (InputStream stream = plugin.getResource(resourceName)) {
             if (stream != null) {
-                YamlConfiguration defaults = YamlConfiguration.loadConfiguration(
+                defaults = YamlConfiguration.loadConfiguration(
                         new InputStreamReader(stream, StandardCharsets.UTF_8)
                 );
                 loaded.setDefaults(defaults);
@@ -70,7 +70,13 @@ public final class Messages {
     }
 
     public String get(String key, String... replacements) {
-        String text = config.getString(key, "&cMissing message: " + key);
+        String text = config.getString(key);
+        if (text == null && defaults != null) {
+            text = defaults.getString(key);
+        }
+        if (text == null) {
+            text = "&cMissing message: " + key;
+        }
 
         for (int i = 0; i + 1 < replacements.length; i += 2) {
             text = text.replace("{" + replacements[i] + "}", replacements[i + 1]);

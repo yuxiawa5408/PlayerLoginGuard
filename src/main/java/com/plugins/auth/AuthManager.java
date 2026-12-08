@@ -3,10 +3,12 @@ package com.plugins.auth;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.util.Vector;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.mindrot.jbcrypt.BCrypt;
@@ -33,11 +35,15 @@ public final class AuthManager {
     private final AuthConfig config;
     private final DatabaseManager database;
     private final Messages messages;
+    private final LoginWorldManager loginWorld;
 
     private final Map<UUID, AccountRecord> accounts = new ConcurrentHashMap<>();
     private final Set<UUID> loggedIn = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Tasks> tasks = new ConcurrentHashMap<>();
     private final Map<UUID, PlayerSnapshot> snapshots = new ConcurrentHashMap<>();
+    private final Map<UUID, Location> freezeLocations = new ConcurrentHashMap<>();
+    private final Map<UUID, Location> returnLocations = new ConcurrentHashMap<>();
+    private final Map<UUID, SavedLocation> savedLocations = new ConcurrentHashMap<>();
     private final Map<UUID, LoginAttemptState> loginAttempts = new ConcurrentHashMap<>();
     private final Map<UUID, Long> loginCooldowns = new ConcurrentHashMap<>();
     private final Map<UUID, Long> registerCooldowns = new ConcurrentHashMap<>();
@@ -48,12 +54,14 @@ public final class AuthManager {
             JavaPlugin plugin,
             AuthConfig config,
             DatabaseManager database,
-            Messages messages
+            Messages messages,
+            LoginWorldManager loginWorld
     ) {
         this.plugin = plugin;
         this.config = config;
         this.database = database;
         this.messages = messages;
+        this.loginWorld = loginWorld;
     }
 
     public void preload(UUID uuid) throws SQLException {
@@ -64,6 +72,13 @@ public final class AuthManager {
         } else {
             accounts.put(uuid, account);
         }
+
+        SavedLocation saved = database.loadLastLocation(uuid);
+        if (saved == null) {
+            savedLocations.remove(uuid);
+        } else {
+            savedLocations.put(uuid, saved);
+        }
     }
 
     public boolean isRegistered(UUID uuid) {
@@ -72,6 +87,10 @@ public final class AuthManager {
 
     public boolean isLoggedIn(Player player) {
         return loggedIn.contains(player.getUniqueId());
+    }
+
+    public boolean isLoginWorld(Location location) {
+        return location != null && loginWorld.isVoidWorld(location.getWorld());
     }
 
     public void handleJoin(Player player) {
@@ -86,12 +105,27 @@ public final class AuthManager {
                 player.isInvulnerable()
         ));
 
+        Location returnLocation = loginWorld.returnLocation(player, savedLocations.get(uuid));
+        if (returnLocation != null) {
+            returnLocations.put(uuid, returnLocation);
+        }
+
+        if (loginWorld.isEnabled() && !loginWorld.teleportToVoid(player)) {
+            plugin.getLogger().warning("无法将玩家 " + player.getName() + " 传送到登录虚空世界");
+        }
+
         player.setInvulnerable(true);
         player.setGravity(false);
         player.setWalkSpeed(0.0F);
         player.setFlySpeed(0.0F);
+        player.setFlying(false);
+        player.setAllowFlight(false);
+        player.setSprinting(false);
+        player.setVelocity(new Vector(0, 0, 0));
         player.setFallDistance(0.0F);
+        freezeLocations.put(uuid, player.getLocation().clone());
 
+        showLoginTitle(player);
         sendPrompt(player);
         startTasks(player);
     }
@@ -101,6 +135,12 @@ public final class AuthManager {
      */
     public void handleExistingPlayers() {
         for (Player player : Bukkit.getOnlinePlayers()) {
+            try {
+                preload(player.getUniqueId());
+            } catch (SQLException e) {
+                plugin.getLogger().warning("重载后读取玩家账户失败 "
+                        + player.getName() + ": " + e.getMessage());
+            }
             handleJoin(player);
         }
     }
@@ -128,17 +168,69 @@ public final class AuthManager {
             }
         }, timeoutTicks);
 
-        tasks.put(uuid, new Tasks(promptTask, timeoutTask));
+        BukkitTask freezeTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (!player.isOnline() || isLoggedIn(player)) {
+                return;
+            }
+
+            Location lock = freezeLocations.get(uuid);
+            if (lock != null) {
+                player.setVelocity(new Vector(0, 0, 0));
+                player.teleport(lock);
+            }
+        }, 0L, 1L);
+
+        tasks.put(uuid, new Tasks(promptTask, timeoutTask, freezeTask));
     }
 
     private void sendPrompt(Player player) {
+        boolean registered = accounts.containsKey(player.getUniqueId());
+
         messages.send(player, "prompt.header");
-        messages.send(player, "prompt.title");
-        messages.send(player, "prompt.register");
-        messages.send(player, "prompt.login");
-        messages.send(player, "prompt.reset");
+        messages.send(
+                player,
+                registered ? "prompt.registered-title" : "prompt.unregistered-title"
+        );
+
+        if (registered) {
+            messages.send(player, "prompt.login");
+            messages.send(player, "prompt.reset");
+        } else {
+            messages.send(player, "prompt.register");
+            messages.send(player, "prompt.login");
+        }
+
         messages.send(player, "prompt.timeout", "seconds", String.valueOf(config.timeoutSeconds()));
         messages.send(player, "prompt.footer");
+    }
+
+    private void showLoginTitle(Player player) {
+        boolean registered = accounts.containsKey(player.getUniqueId());
+        String title = messages.get(
+                registered ? "title.registered" : "title.unregistered"
+        );
+        String subtitle = messages.get(
+                registered ? "title.registered-subtitle" : "title.unregistered-subtitle"
+        );
+
+        // 登录前一直显示，只有状态变化时才替换。
+        player.sendTitle(title, subtitle, 0, 20 * 60 * 60, 0);
+    }
+
+    private void showSuccessTitle(Player player) {
+        player.sendTitle(
+                messages.get("title.login-success"),
+                messages.get("title.login-success-subtitle"),
+                0,
+                40,
+                10
+        );
+
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (player.isOnline()) {
+                player.resetTitle();
+            }
+        }, 50L);
     }
 
     public void register(Player player, String password, String confirm, Consumer<String> callback) {
@@ -220,6 +312,10 @@ public final class AuthManager {
                     long until = System.currentTimeMillis() + config.registerCooldownSeconds() * 1000L;
                     registerCooldowns.put(uuid, until);
                     ipRegisterCooldowns.put(ip, until);
+
+                    // 注册成功不自动登录：刷新 60 秒倒计时，并把大字切换成登录提示。
+                    startTasks(player);
+                    showLoginTitle(player);
                 }
                 callback.accept(finalMessage);
             });
@@ -309,8 +405,28 @@ public final class AuthManager {
 
         loggedIn.add(uuid);
         cancelTasks(uuid);
+        freezeLocations.remove(uuid);
         removeLegacyAuthBook(player);
+
+        Location returnLocation = returnLocations.remove(uuid);
+        if (returnLocation == null) {
+            returnLocation = loginWorld.returnLocation(player, savedLocations.get(uuid));
+        }
+
+        if (returnLocation != null && !player.teleport(returnLocation)) {
+            plugin.getLogger().warning("无法将玩家 " + player.getName() + " 传送回最后位置");
+            if (!Bukkit.getWorlds().isEmpty()) {
+                player.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
+            }
+        }
+
         restorePlayerState(player);
+
+        if (returnLocation != null) {
+            loginWorld.saveLocation(uuid, returnLocation);
+        }
+
+        showSuccessTitle(player);
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
@@ -349,12 +465,14 @@ public final class AuthManager {
                 || player.getGameMode() == GameMode.SPECTATOR;
 
         if (snapshot == null) {
-            player.setInvulnerable(canFly);
+            player.setInvulnerable(player.getGameMode() == GameMode.SPECTATOR);
             player.setGravity(true);
             player.setWalkSpeed(0.2F);
             player.setFlySpeed(0.1F);
+            player.setFlying(false);
             player.setAllowFlight(canFly);
             player.setFallDistance(0.0F);
+            player.setNoDamageTicks(0);
             return;
         }
 
@@ -371,12 +489,16 @@ public final class AuthManager {
             flySpeed = 0.1F;
         }
 
-        player.setInvulnerable(snapshot.invulnerable() || canFly);
+        // 创造模式本身就有伤害免疫，不能把 invulnerable 标志也保留下来。
+        // 否则玩家从创造切回生存后仍然永久无敌，摔落伤害会消失。
+        player.setInvulnerable(player.getGameMode() == GameMode.SPECTATOR);
         player.setGravity(true);
         player.setWalkSpeed(walkSpeed);
         player.setFlySpeed(flySpeed);
+        player.setFlying(false);
         player.setAllowFlight(snapshot.allowFlight() || canFly);
         player.setFallDistance(0.0F);
+        player.setNoDamageTicks(0);
     }
 
     public void resetPassword(
@@ -611,10 +733,18 @@ public final class AuthManager {
 
     public void handleQuit(Player player) {
         UUID uuid = player.getUniqueId();
+
+        if (loggedIn.contains(uuid)) {
+            loginWorld.saveLocation(player);
+        }
+
         cancelTasks(uuid);
         loggedIn.remove(uuid);
         accounts.remove(uuid);
         snapshots.remove(uuid);
+        freezeLocations.remove(uuid);
+        returnLocations.remove(uuid);
+        savedLocations.remove(uuid);
         loginCooldowns.remove(uuid);
     }
 
@@ -629,7 +759,9 @@ public final class AuthManager {
         }
 
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!loggedIn.contains(player.getUniqueId())) {
+            if (loggedIn.contains(player.getUniqueId())) {
+                loginWorld.saveLocation(player);
+            } else {
                 restorePlayerState(player);
             }
         }
@@ -637,6 +769,9 @@ public final class AuthManager {
         loggedIn.clear();
         accounts.clear();
         snapshots.clear();
+        freezeLocations.clear();
+        returnLocations.clear();
+        savedLocations.clear();
         loginAttempts.clear();
         loginCooldowns.clear();
         registerCooldowns.clear();
@@ -649,6 +784,7 @@ public final class AuthManager {
         if (task != null) {
             task.promptTask().cancel();
             task.timeoutTask().cancel();
+            task.freezeTask().cancel();
         }
     }
 
@@ -656,7 +792,11 @@ public final class AuthManager {
         return Math.max(1L, (until - now + 999L) / 1000L);
     }
 
-    private record Tasks(BukkitTask promptTask, BukkitTask timeoutTask) {
+    private record Tasks(
+            BukkitTask promptTask,
+            BukkitTask timeoutTask,
+            BukkitTask freezeTask
+    ) {
     }
 
     private record PlayerSnapshot(

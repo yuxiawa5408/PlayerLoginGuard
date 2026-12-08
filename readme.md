@@ -16,8 +16,10 @@ A MySQL-based player login, registration and account protection plugin for Minec
 
 - MySQL 玩家账户系统
 - 注册、登录、重置密码
-- 未登录冻结、无敌、交互限制
-- 登录提示、60 秒超时踢出
+- 未登录传送到独立虚空世界并完全冻结
+- 屏幕常驻登录大字、聊天栏 5 秒提示
+- 登录后返回最后所在世界和坐标
+- 未登录无敌、交互限制、60 秒超时踢出
 - 登录失败锁定、注册冷却
 - HikariCP 数据库连接池
 - 审计日志、数据库版本管理
@@ -25,7 +27,7 @@ A MySQL-based player login, registration and account protection plugin for Minec
 - 中英文提示文件
 - 原有的速度显示、物品栏音效、进服播报、内存显示
 
-**版本：** 2.1.0  
+**版本：** 2.1.1  
 **作者：** yuxiluer  
 **服务端：** Paper / Spigot 1.21.8  
 **Java：** 21  
@@ -44,7 +46,7 @@ mvn clean package
 2. 把 JAR 放入服务器 `plugins` 文件夹：
 
 ```text
-target/PlayerLoginGuard-2.1.0.jar
+target/PlayerLoginGuard-2.1.1.jar
 ```
 
 3. 启动一次服务器。
@@ -66,6 +68,8 @@ plugins/PlayerLoginGuard/messages.yml
 - 创建 `mc_accounts` 表
 - 创建 `auth_audit` 表
 - 创建 `auth_schema` 表
+- 创建 `mc_last_locations` 表
+- 创建或加载 `PlayerLoginGuard_Void` 登录虚空世界
 - 在控制台提示你检查配置
 
 不要在生产环境使用默认密码 `change_me`。
@@ -99,6 +103,13 @@ auth:
   register-cooldown-seconds: 60
   audit-retention-days: 30
   audit-cleanup-interval-minutes: 360
+
+login-world:
+  enabled: true
+  world-name: "PlayerLoginGuard_Void"
+  x: 0.5
+  y: 64.0
+  z: 0.5
 ```
 
 说明：
@@ -117,6 +128,9 @@ auth:
 | `auth.register-cooldown-seconds` | 注册冷却 |
 | `auth.audit-retention-days` | 审计日志保留天数，0 表示不自动清理 |
 | `auth.audit-cleanup-interval-minutes` | 审计清理任务间隔 |
+| `login-world.enabled` | 是否启用虚空登录世界 |
+| `login-world.world-name` | 虚空世界名称，默认 `PlayerLoginGuard_Void` |
+| `login-world.x/y/z` | 虚空世界出生点 |
 
 #### `messages.yml` / `messages_en.yml`
 
@@ -159,8 +173,10 @@ auth:
 - 连续失败达到 `max-login-attempts` 后临时锁定。
 - 登录成功后：
   - 解除冻结
-  - 恢复移动
-  - 恢复原来的行走速度、飞行速度、飞行权限、重力和无敌状态
+  - 从虚空世界返回最后所在世界和坐标
+  - 恢复移动、行走速度、飞行速度、飞行权限和重力
+  - 生存/冒险模式清除无敌，恢复摔落伤害；只有旁观模式保持无敌
+  - 屏幕显示“登录成功！”，约 2 秒后清除大字
   - 移除旧版本遗留的“账户操作书”物品
 - 别名：`/l`
 
@@ -300,7 +316,8 @@ auth:
 
 未登录玩家会被：
 
-- 固定在原地
+- 传送到独立虚空世界 `PlayerLoginGuard_Void`
+- 固定在虚空出生点，无法移动
 - 保持无敌
 - 取消移动
 - 取消聊天
@@ -314,7 +331,8 @@ auth:
 - 禁止切换飞行
 - 禁止食用物品
 - 禁止操作盔甲架
-- 禁止传送/使用传送门
+- 禁止非登录系统传送
+- 禁止使用传送门
 
 只允许：
 
@@ -326,7 +344,14 @@ auth:
 
 以及对应别名。
 
-登录提示每 5 秒只发送给该玩家，不会广播给其他人。
+屏幕会常驻显示大字提示：
+
+- 已注册：`请输入 /l 登录`
+- 未注册：`请输入 /reg <密码> <密码> 注册`
+
+聊天栏提示每 5 秒只发送给该玩家，不会广播给其他人。
+
+注册成功后大字切换为登录提示，60 秒踢出倒计时重新开始。
 
 60 秒内未登录会被踢出。
 
@@ -349,8 +374,9 @@ auth:
 | `mc_accounts` | 玩家账户、UUID、BCrypt 密码哈希 |
 | `auth_audit` | 登录/注册/重置/管理操作审计 |
 | `auth_schema` | 数据库结构版本 |
+| `mc_last_locations` | 玩家最后正常游玩位置，登录成功后返回 |
 
-当前 schema 版本：`2`
+当前 schema 版本：`3`
 
 ---
 
@@ -376,12 +402,62 @@ mvn clean package
 输出：
 
 ```text
-target/PlayerLoginGuard-2.1.0.jar
+target/PlayerLoginGuard-2.1.1.jar
 ```
 
 ---
 
 ### 更新日志
+
+#### v2.1.1
+
+本次更新主要围绕“虚空世界登录”和登录后的状态恢复。
+
+**新增**
+
+- 新增独立虚空登录世界 `PlayerLoginGuard_Void`
+- 未登录玩家进服后传送到虚空，而不是在最后下线位置原地罚站
+- 屏幕常驻大字提示登录/注册
+- 已注册玩家显示 `请输入 /l 登录`
+- 未注册玩家显示 `请输入 /reg <密码> <密码> 注册`
+- 注册成功后大字立即切换为登录提示
+- 登录成功后立即返回最后所在世界和坐标
+- 登录成功时显示“登录成功！”，约 2 秒后自动清除
+- 新增 `mc_last_locations` 表，保存玩家最后正常游玩位置
+- 玩家在虚空内退出或被踢时，不会把虚空位置保存为返回点
+- 新增 `login-world` 配置段
+- 数据库 schema 版本升级到 3
+
+**修复**
+
+- 修复未登录玩家仍可横向移动、悬空飞行的问题
+- 修复登录后没有摔落伤害的问题
+- 修复创造模式登录后切回生存仍然永久无敌的问题
+- 修复插件自身的传送拦截导致玩家无法进入虚空世界的问题
+- 修复旧 `messages.yml` 缺少新增提示键时显示 `Missing message` 的问题
+- 修复 Essentials `teleport-safety` 拒绝传送到无方块虚空的问题
+- 虚空出生点下方增加 3×3 隐形屏障平台，视觉仍是虚空
+- 修复登录后返回位置丢失的问题
+- 修复注册成功后 60 秒踢出倒计时不重置的问题
+- 修复登录成功后大字提示不消失的问题
+- 修复登录后行走速度、飞行、重力等状态异常的问题
+
+**行为变化**
+
+- 未登录玩家不再固定在最后下线位置，而是统一进入虚空世界
+- 登录成功后返回最后所在世界和坐标（主世界/下界/末地）
+- 第一次注册的新玩家没有历史位置时，返回主世界出生点
+- 生存/冒险模式登录后恢复摔落伤害
+- 旁观模式保持无敌
+- 聊天栏 5 秒提示仍然保留，但 Title 不再每 5 秒刷新，而是常驻显示
+
+**升级说明**
+
+- 直接替换 JAR 即可
+- 首次启动会自动创建 `PlayerLoginGuard_Void` 世界
+- 首次启动会自动创建 `mc_last_locations` 表
+- 旧 `auth.yml` 没有 `login-world` 时使用默认配置
+- 旧 `messages.yml` 缺少新键时自动使用 JAR 内默认提示
 
 #### v2.1.0
 
@@ -431,8 +507,10 @@ A lightweight Paper / Spigot 1.21.8 plugin providing:
 
 - MySQL player accounts
 - Register, login and password reset
-- Freeze, invulnerability and interaction blocking before login
-- Private login prompts and 60-second timeout
+- Void login world with complete freeze before login
+- Persistent title prompt, 5-second chat prompt and 60-second timeout
+- Return to the last world and coordinates after login
+- Invulnerability and interaction blocking before login
 - Login failure lockout and registration cooldowns
 - HikariCP connection pool
 - Audit logs and database schema versioning
@@ -440,7 +518,7 @@ A lightweight Paper / Spigot 1.21.8 plugin providing:
 - Chinese and English message files
 - Existing movement speed display, hotbar sounds, join broadcast and memory display
 
-**Version:** 2.1.0  
+**Version:** 2.1.1  
 **Author:** yuxiluer  
 **Server:** Paper / Spigot 1.21.8  
 **Java:** 21  
@@ -459,7 +537,7 @@ mvn clean package
 Put the JAR into the server `plugins` folder:
 
 ```text
-target/PlayerLoginGuard-2.1.0.jar
+target/PlayerLoginGuard-2.1.1.jar
 ```
 
 Start the server once. The plugin generates:
@@ -477,7 +555,10 @@ On startup the plugin creates the configured database and these tables:
 mc_accounts
 auth_audit
 auth_schema
+mc_last_locations
 ```
+
+It also creates or loads the `PlayerLoginGuard_Void` login world.
 
 ---
 
@@ -506,6 +587,13 @@ auth:
   register-cooldown-seconds: 60
   audit-retention-days: 30
   audit-cleanup-interval-minutes: 360
+
+login-world:
+  enabled: true
+  world-name: "PlayerLoginGuard_Void"
+  x: 0.5
+  y: 64.0
+  z: 0.5
 ```
 
 `auth.language`:
@@ -537,7 +625,9 @@ Logs in the current account.
 - Only for registered, unauthenticated players
 - Wrong passwords show remaining attempts
 - Too many failures trigger a temporary lockout
-- On success: unfreezes the player and restores movement, walk/fly speed, flight permission, gravity and invulnerability
+- On success: unfreezes the player, returns to the last world and coordinates, restores movement, walk/fly speed, flight permission and gravity
+- Survival/adventure players have invulnerability cleared and fall damage restored; only spectator remains invulnerable
+- Shows `Login successful!` for about 2 seconds, then clears the title
 - Alias: `/l`
 
 #### `/resetpwd <player-id> <old-password> <new-password>`
@@ -611,9 +701,9 @@ Shows or changes your personal feature settings.
 
 ### Pre-login Protection
 
-Unauthenticated players cannot:
+Unauthenticated players are teleported to the `PlayerLoginGuard_Void` world and cannot:
 
-- Move
+- Move from the void spawn
 - Take damage
 - Chat
 - Use normal commands
@@ -626,7 +716,8 @@ Unauthenticated players cannot:
 - Toggle flight
 - Consume items
 - Manipulate armor stands
-- Teleport or use portals
+- Teleport outside the login system
+- Use portals
 
 Only these commands are allowed:
 
@@ -636,7 +727,12 @@ Only these commands are allowed:
 /resetpwd
 ```
 
-Login prompts are sent only to the player every 5 seconds. Players are kicked after 60 seconds without logging in.
+A persistent title is shown:
+
+- Registered: `Please enter /l to log in`
+- Unregistered: `Please enter /reg <password> <password>`
+
+Chat prompts are sent only to the player every 5 seconds. After registration the title switches to the login prompt and the 60-second timeout restarts. Players are kicked after 60 seconds without logging in.
 
 ---
 
@@ -669,5 +765,54 @@ mvn clean package
 Output:
 
 ```text
-target/PlayerLoginGuard-2.1.0.jar
+target/PlayerLoginGuard-2.1.1.jar
 ```
+
+---
+
+### Changelog
+
+#### v2.1.1
+
+**Added**
+
+- Independent `PlayerLoginGuard_Void` login world
+- Unauthenticated players are moved to the void instead of being frozen at their logout point
+- Persistent title prompt:
+  - registered: `Please enter /l to log in`
+  - unregistered: `Please enter /reg <password> <password>`
+- Title switches to the login prompt immediately after registration
+- Successful login returns the player to the last world and coordinates
+- `Login successful!` title for about 2 seconds
+- `mc_last_locations` table for the last valid player location
+- `login-world` configuration section
+- Database schema version 3
+
+**Fixed**
+
+- Unauthenticated players could still move horizontally or hover/fly
+- Fall damage was missing after login
+- Switching from creative back to survival kept permanent invulnerability
+- The plugin's own teleport blocker prevented players from entering the void world
+- Old `messages.yml` files showed `Missing message` for newly added keys
+- Essentials `teleport-safety` rejected the empty void destination; an invisible 3×3 barrier platform is now placed below the spawn
+- Login return location could be lost
+- Registration did not reset the 60-second timeout
+- The success title did not clear
+- Walk speed, flight and gravity state could be restored incorrectly
+
+**Behavior changes**
+
+- Unauthenticated players always go to the void login world
+- After login they return to the last world (Overworld, Nether or End) and coordinates
+- Newly registered players without a saved location return to the main world spawn
+- Survival/adventure players take fall damage after login
+- Spectator mode remains invulnerable
+- Chat prompts still refresh every 5 seconds; the title is persistent rather than refreshed every 5 seconds
+
+**Upgrade**
+
+- Replace the JAR only
+- `PlayerLoginGuard_Void` and `mc_last_locations` are created automatically on first startup
+- Existing `auth.yml` files without `login-world` use defaults
+- Existing `messages.yml` files fall back to the JAR defaults for missing keys

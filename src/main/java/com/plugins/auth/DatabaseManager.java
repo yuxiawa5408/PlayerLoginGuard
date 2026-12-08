@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  */
 public final class DatabaseManager {
     private static final Pattern SAFE_DATABASE_NAME = Pattern.compile("[A-Za-z0-9_]+");
-    private static final int SCHEMA_VERSION = 2;
+    private static final int SCHEMA_VERSION = 3;
 
     private static final String CREATE_SCHEMA_TABLE = """
             CREATE TABLE IF NOT EXISTS auth_schema (
@@ -57,6 +57,19 @@ public final class DatabaseManager {
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 INDEX idx_audit_created (created_at),
                 INDEX idx_audit_username (username)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """;
+
+    private static final String CREATE_LAST_LOCATION_TABLE = """
+            CREATE TABLE IF NOT EXISTS mc_last_locations (
+                uuid CHAR(36) NOT NULL PRIMARY KEY,
+                world VARCHAR(64) NOT NULL,
+                x DOUBLE NOT NULL,
+                y DOUBLE NOT NULL,
+                z DOUBLE NOT NULL,
+                yaw FLOAT NOT NULL,
+                pitch FLOAT NOT NULL,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             """;
 
@@ -110,6 +123,7 @@ public final class DatabaseManager {
             );
             statement.executeUpdate(CREATE_TABLE);
             statement.executeUpdate(CREATE_AUDIT_TABLE);
+            statement.executeUpdate(CREATE_LAST_LOCATION_TABLE);
             statement.executeUpdate(
                     "UPDATE auth_schema SET version = " + SCHEMA_VERSION + " WHERE id = 1"
             );
@@ -297,6 +311,61 @@ public final class DatabaseManager {
              PreparedStatement ps = connection.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getInt("version") : 0;
+        }
+    }
+
+    public void saveLastLocation(UUID uuid, SavedLocation location) throws SQLException {
+        String sql = """
+                INSERT INTO mc_last_locations (uuid, world, x, y, z, yaw, pitch)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    world = VALUES(world),
+                    x = VALUES(x),
+                    y = VALUES(y),
+                    z = VALUES(z),
+                    yaw = VALUES(yaw),
+                    pitch = VALUES(pitch)
+                """;
+
+        try (Connection connection = open();
+             PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, uuid.toString());
+            ps.setString(2, location.world());
+            ps.setDouble(3, location.x());
+            ps.setDouble(4, location.y());
+            ps.setDouble(5, location.z());
+            ps.setFloat(6, location.yaw());
+            ps.setFloat(7, location.pitch());
+            ps.executeUpdate();
+        }
+    }
+
+    public SavedLocation loadLastLocation(UUID uuid) throws SQLException {
+        String sql = """
+                SELECT world, x, y, z, yaw, pitch
+                FROM mc_last_locations
+                WHERE uuid = ?
+                LIMIT 1
+                """;
+
+        try (Connection connection = open();
+             PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, uuid.toString());
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+
+                return new SavedLocation(
+                        rs.getString("world"),
+                        rs.getDouble("x"),
+                        rs.getDouble("y"),
+                        rs.getDouble("z"),
+                        rs.getFloat("yaw"),
+                        rs.getFloat("pitch")
+                );
+            }
         }
     }
 

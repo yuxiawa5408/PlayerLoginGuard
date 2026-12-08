@@ -20,3 +20,10 @@ auth:
   register-cooldown-seconds: 60
   audit-retention-days: 30
   audit-cleanup-interval-minutes: 360
+
+login-world:
+  enabled: true
+  world-name: "PlayerLoginGuard_Void"
+  x: 0.5
+  y: 64.0
+  z: 0.5

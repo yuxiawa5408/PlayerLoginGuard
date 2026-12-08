@@ -1,5 +1,7 @@
 package com.plugins.auth;
 
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -20,6 +22,7 @@ import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -104,6 +107,7 @@ public final class AuthListener implements Listener {
             locked.setYaw(to.getYaw());
             locked.setPitch(to.getPitch());
             event.setTo(locked);
+            event.setCancelled(true);
         }
     }
 
@@ -174,6 +178,18 @@ public final class AuthListener implements Listener {
         if (event.getPlayer() instanceof Player player
                 && !auth.isLoggedIn(player)) {
             event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onGameModeChange(PlayerGameModeChangeEvent event) {
+        if (!auth.isLoggedIn(event.getPlayer())) {
+            return;
+        }
+
+        if (event.getNewGameMode() != GameMode.SPECTATOR) {
+            Bukkit.getScheduler().runTask(plugin, () ->
+                    event.getPlayer().setInvulnerable(false));
         }
     }
 
@@ -252,7 +268,12 @@ public final class AuthListener implements Listener {
 
     @EventHandler
     public void onTeleport(PlayerTeleportEvent event) {
-        if (!auth.isLoggedIn(event.getPlayer())) {
+        if (auth.isLoggedIn(event.getPlayer())) {
+            return;
+        }
+
+        // 允许登录系统把玩家送进虚空；其他传送全部拦截。
+        if (!auth.isLoginWorld(event.getTo())) {
             event.setCancelled(true);
         }
     }

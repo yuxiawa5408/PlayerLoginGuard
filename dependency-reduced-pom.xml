@@ -4,7 +4,7 @@
   <groupId>com</groupId>
   <artifactId>player-login-guard</artifactId>
   <name>PlayerLoginGuard</name>
-  <version>2.1.0</version>
+  <version>2.1.1</version>
   <build>
     <defaultGoal>clean package</defaultGoal>
     <resources>

@@ -33,6 +33,11 @@ public final class AuthConfig {
     private final int auditRetentionDays;
     private final int auditCleanupIntervalMinutes;
     private final String language;
+    private final boolean loginWorldEnabled;
+    private final String loginWorldName;
+    private final double loginX;
+    private final double loginY;
+    private final double loginZ;
 
     private AuthConfig(
             String host,
@@ -53,7 +58,12 @@ public final class AuthConfig {
             int registerCooldownSeconds,
             int auditRetentionDays,
             int auditCleanupIntervalMinutes,
-            String language
+            String language,
+            boolean loginWorldEnabled,
+            String loginWorldName,
+            double loginX,
+            double loginY,
+            double loginZ
     ) {
         this.host = host;
         this.port = port;
@@ -74,6 +84,11 @@ public final class AuthConfig {
         this.auditRetentionDays = auditRetentionDays;
         this.auditCleanupIntervalMinutes = auditCleanupIntervalMinutes;
         this.language = language;
+        this.loginWorldEnabled = loginWorldEnabled;
+        this.loginWorldName = loginWorldName;
+        this.loginX = loginX;
+        this.loginY = loginY;
+        this.loginZ = loginZ;
     }
 
     public static AuthConfig load(JavaPlugin plugin) {
@@ -105,6 +120,11 @@ public final class AuthConfig {
         int auditRetentionDays = Math.max(0, config.getInt("auth.audit-retention-days", 30));
         int auditCleanupIntervalMinutes = Math.max(10, config.getInt("auth.audit-cleanup-interval-minutes", 360));
         String language = config.getString("auth.language", "zh");
+        boolean loginWorldEnabled = config.getBoolean("login-world.enabled", true);
+        String loginWorldName = config.getString("login-world.world-name", "PlayerLoginGuard_Void");
+        double loginX = config.getDouble("login-world.x", 0.5D);
+        double loginY = config.getDouble("login-world.y", 64.0D);
+        double loginZ = config.getDouble("login-world.z", 0.5D);
 
         plugin.getLogger().warning("========================================");
         plugin.getLogger().warning("请配置 MySQL 登录信息：plugins/" + plugin.getName() + "/auth.yml");
@@ -134,7 +154,12 @@ public final class AuthConfig {
                 registerCooldownSeconds,
                 auditRetentionDays,
                 auditCleanupIntervalMinutes,
-                language
+                language,
+                loginWorldEnabled,
+                loginWorldName,
+                loginX,
+                loginY,
+                loginZ
         );
     }
 
@@ -216,5 +241,25 @@ public final class AuthConfig {
 
     public String language() {
         return language;
+    }
+
+    public boolean loginWorldEnabled() {
+        return loginWorldEnabled;
+    }
+
+    public String loginWorldName() {
+        return loginWorldName;
+    }
+
+    public double loginX() {
+        return loginX;
+    }
+
+    public double loginY() {
+        return loginY;
+    }
+
+    public double loginZ() {
+        return loginZ;
     }
 }

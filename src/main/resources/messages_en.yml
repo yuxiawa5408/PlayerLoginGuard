@@ -1,11 +1,21 @@
 prompt:
   header: "&8&m--------------------------------"
   title: "&ePlease log in or register"
+  registered-title: "&ePlease log in"
+  unregistered-title: "&ePlease register"
   register: "&aRegister: &f/register <password> <password>"
   login: "&aLogin: &f/login <password>"
   reset: "&aReset: &f/resetpwd <your-id> <old-password> <new-password>"
   timeout: "&cYou will be kicked in {seconds} seconds"
   footer: "&8&m--------------------------------"
+
+title:
+  registered: "Please enter /l to log in"
+  registered-subtitle: "or /login <password>"
+  unregistered: "Please enter /reg <password> <password>"
+  unregistered-subtitle: "You must log in again after registering"
+  login-success: "Login successful!"
+  login-success-subtitle: "Returning to your last location..."
 
 login:
   usage: "&eUsage: /login <password>"

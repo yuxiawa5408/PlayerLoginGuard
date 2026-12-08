@@ -1,11 +1,21 @@
 prompt:
   header: "&8&m--------------------------------"
   title: "&e请先登录或注册账户"
+  registered-title: "&e请先登录账户"
+  unregistered-title: "&e请先注册账户"
   register: "&a注册：&f/register 密码 密码"
   login: "&a登录：&f/login 密码"
   reset: "&a重置：&f/resetpwd 你的ID 原密码 新密码"
   timeout: "&c{seconds} 秒内未登录将被踢出"
   footer: "&8&m--------------------------------"
+
+title:
+  registered: "请输入 /l 登录"
+  registered-subtitle: "或 /login 密码"
+  unregistered: "请输入 /reg <密码> <密码> 注册"
+  unregistered-subtitle: "注册完成后需要重新登录"
+  login-success: "登录成功！"
+  login-success-subtitle: "正在返回最后位置..."
 
 login:
   usage: "&e用法：/login 密码"

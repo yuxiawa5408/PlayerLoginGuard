@@ -1,0 +1,8 @@
+item-clear:
+  interval-minutes: 15
+
+update-check:
+  enabled: true
+  repo: "yuxiawa5408/PlayerLoginGuard"
+  download-page: "https://github.com/yuxiawa5408/PlayerLoginGuard/releases"
+  interval-hours: 6

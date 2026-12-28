@@ -1,6 +1,6 @@
 # PlayerLoginGuard
 
-A MySQL-based player login, registration and account protection plugin for Minecraft 1.21.8.
+A MySQL-based player login, registration and account protection plugin for Minecraft 1.21.8, 1.21.11, 26.1, 26.2, 26.3 and 26.4.1.
 
 [中文说明](#中文说明) | [English](#english)
 
@@ -10,7 +10,7 @@ A MySQL-based player login, registration and account protection plugin for Minec
 
 ### 简介
 
-这是一个适用于 **Paper / Spigot 1.21.8** 的轻量服务器插件。
+这是一个适用于 **Paper / Spigot** 的轻量服务器插件，支持 **Minecraft 1.21.8、1.21.11、26.1、26.2、26.3、26.4.1**。
 
 主要功能：
 
@@ -25,13 +25,36 @@ A MySQL-based player login, registration and account protection plugin for Minec
 - 审计日志、数据库版本管理
 - 管理员账户管理命令
 - 中英文提示文件
+- 定时清理全服掉落物，默认 15 分钟，可管理员调整
+- 自动检测插件新版本，并在控制台输出新版本号和下载链接
 - 原有的速度显示、物品栏音效、进服播报、内存显示
 
-**版本：** 2.1.1  
+**版本：** 2.3.0  
 **作者：** yuxiluer  
-**服务端：** Paper / Spigot 1.21.8  
-**Java：** 21  
+**服务端：** Paper / Spigot 1.21.8 – 26.4.1（仅指定版本）  
+**Java：** 1.21.8 / 1.21.11 使用 Java 21；26.1+ 使用 Java 25  
 **数据库：** MySQL 8.0+
+
+### 版本兼容
+
+本次明确适配以下版本，其他中间版本不作为支持目标：
+
+| Minecraft 版本 | 运行 Java | Paper API 编译验证 | 运行验证 |
+|---|---|---|---|
+| 1.21.8 | 21 | 通过 | Paper 1.21.8 通过 |
+| 1.21.11 | 21 | 通过 | Paper 1.21.11 通过 |
+| 26.1 | 25 | 通过（Spigot 26.1 系列验证） | Spigot 26.1 系列运行验证通过 |
+| 26.2 | 25 | 通过 | Paper 26.2 通过 |
+| 26.3 | 25 | 通过 | Paper 26.3 通过 |
+| 26.4.1 | 25 | 通过 | Paper 26.4.1 通过 |
+
+说明：
+
+- 1.21.8 到 1.21.11 之间的 1.21.9、1.21.10 不做适配
+- 26.1.1、26.1.2、26.4 不做适配
+- 26.1.2 仅用于 26.1 系列的兼容性验证，不单独发布适配
+- Paper 官方没有发布 26.1 服务端；26.1 使用 Spigot 26.1 系列兼容
+- 26.x 服务端需要 Java 25；插件字节码仍保持 Java 21 兼容
 
 ---
 
@@ -46,7 +69,7 @@ mvn clean package
 2. 把 JAR 放入服务器 `plugins` 文件夹：
 
 ```text
-target/PlayerLoginGuard-2.1.1.jar
+target/PlayerLoginGuard-2.3.0.jar
 ```
 
 3. 启动一次服务器。
@@ -56,6 +79,7 @@ target/PlayerLoginGuard-2.1.1.jar
 ```text
 plugins/PlayerLoginGuard/auth.yml
 plugins/PlayerLoginGuard/messages.yml
+plugins/PlayerLoginGuard/config.yml
 ```
 
 4. 修改 `auth.yml` 里的 MySQL 配置。
@@ -131,6 +155,52 @@ login-world:
 | `login-world.enabled` | 是否启用虚空登录世界 |
 | `login-world.world-name` | 虚空世界名称，默认 `PlayerLoginGuard_Void` |
 | `login-world.x/y/z` | 虚空世界出生点 |
+
+#### `config.yml`
+
+掉落物清理和版本更新检测配置：
+
+```yaml
+item-clear:
+  interval-minutes: 15
+
+update-check:
+  enabled: true
+  repo: "yuxiawa5408/PlayerLoginGuard"
+  download-page: "https://github.com/yuxiawa5408/PlayerLoginGuard/releases"
+  interval-hours: 6
+```
+
+| 配置 | 作用 |
+|---|---|
+| `item-clear.interval-minutes` | 自动清理间隔，单位分钟，默认 15，范围 1–1440 |
+| `update-check.enabled` | 是否在控制台检测新版本 |
+| `update-check.repo` | GitHub 仓库，格式 `owner/repo` |
+| `update-check.download-page` | 找不到 Release 资源时的下载页面 |
+| `update-check.interval-hours` | 检查间隔，默认每 6 小时检查一次 |
+
+可以用 `/clearlag interval <分钟>` 在线修改清理间隔，修改后会立即重新计算下一次清理时间并写入 `config.yml`。
+
+#### 版本更新检测
+
+插件启动后异步请求 GitHub Releases：
+
+```text
+https://api.github.com/repos/yuxiawa5408/PlayerLoginGuard/releases/latest
+```
+
+如果发现比当前插件更高的版本，会在服务器控制台输出：
+
+```text
+[PlayerLoginGuard] 发现新版本: vX.Y.Z（当前版本: 当前版本）
+[PlayerLoginGuard] 下载链接: https://github.com/...
+```
+
+- 只输出到控制台，不广播给玩家
+- 没有新版本时不会刷屏
+- 检查失败只记录警告，不影响插件运行
+- 默认每 6 小时检查一次，首次检查在启动后约 2 秒
+- 优先使用 Release 里的 JAR 资源下载地址；没有资源时使用下载页面
 
 #### `messages.yml` / `messages_en.yml`
 
@@ -310,6 +380,29 @@ login-world:
 | `speed` | 显示移动速度 ActionBar |
 | `join` | 进服播报，全局功能，不能单独关闭 |
 
+#### `/clearlag`
+
+- 权限：`auth.admin`
+- 别名：`/cl`
+- 作用：管理全服掉落物清理
+- 默认每 15 分钟自动清理一次所有已加载世界中的掉落物
+- 自动清理会写入控制台日志，不会广播给玩家
+
+| 命令 | 作用 |
+|---|---|
+| `/clearlag` | 查看当前间隔和下次清理时间 |
+| `/clearlag status` | 同 `/clearlag` |
+| `/clearlag now` | 立即清理一次，并返回清理数量 |
+| `/clearlag interval <分钟>` | 修改自动清理间隔，范围 1–1440 分钟，立即生效并保存 |
+
+示例：
+
+```text
+/cl
+/cl now
+/cl interval 5
+```
+
 ---
 
 ### 登录保护
@@ -402,12 +495,42 @@ mvn clean package
 输出：
 
 ```text
-target/PlayerLoginGuard-2.1.1.jar
+target/PlayerLoginGuard-2.3.0.jar
 ```
 
 ---
 
 ### 更新日志
+
+#### v2.3.0
+
+- 适配 Minecraft 1.21.8、1.21.11、26.1、26.2、26.3、26.4.1
+- 保持 1.21.8 支持
+- 不针对 26.1.1、26.1.2、26.4 发布独立适配
+- 使用 `GameRule` 名称动态查找，兼容 Paper 1.21.x 和 Spigot/Paper 26.x 的 GameRule 重命名
+- 26.x 服务端使用 Java 25 运行，插件字节码保持 Java 21 兼容
+- 新增版本更新检测
+- 检测到新版本时在控制台输出版本号和下载链接
+- 新增 `update-check.enabled`
+- 新增 `update-check.repo`
+- 新增 `update-check.download-page`
+- 新增 `update-check.interval-hours`
+- 更新检测异步执行，不阻塞服务器主线程
+- 更新检测只写控制台，不广播玩家
+- 使用统一的 `PlayerLoginGuard-2.3.0.jar`
+
+#### v2.2.0
+
+- 新增全服掉落物自动清理
+- 默认每 15 分钟清理一次
+- 清理所有已加载世界中的 `Item` 实体
+- 新增 `/clearlag` 命令，别名 `/cl`
+- 新增 `/clearlag now` 立即清理
+- 新增 `/clearlag status` 查看当前间隔和下次清理时间
+- 新增 `/clearlag interval <分钟>` 在线修改间隔
+- 间隔范围 1–1440 分钟，修改后立即生效并保存到 `config.yml`
+- 自动清理结果写入控制台日志，不广播玩家
+- 新增 `config.yml` 配置文件
 
 #### v2.1.1
 
@@ -503,7 +626,7 @@ target/PlayerLoginGuard-2.1.1.jar
 
 ### Overview
 
-A lightweight Paper / Spigot 1.21.8 plugin providing:
+A lightweight Paper / Spigot plugin for Minecraft 1.21.8, 1.21.11, 26.1, 26.2, 26.3 and 26.4.1, providing:
 
 - MySQL player accounts
 - Register, login and password reset
@@ -516,13 +639,30 @@ A lightweight Paper / Spigot 1.21.8 plugin providing:
 - Audit logs and database schema versioning
 - Admin account management
 - Chinese and English message files
+- Scheduled clearing of all dropped items, default every 15 minutes, configurable by admins
+- Automatic plugin version check, with the new version and download link written to the console
 - Existing movement speed display, hotbar sounds, join broadcast and memory display
 
-**Version:** 2.1.1  
+**Version:** 2.3.0  
 **Author:** yuxiluer  
-**Server:** Paper / Spigot 1.21.8  
-**Java:** 21  
+**Server:** Paper / Spigot 1.21.8 – 26.4.1 (listed versions only)  
+**Java:** Java 21 for 1.21.8 / 1.21.11; Java 25 for 26.1+  
 **Database:** MySQL 8.0+
+
+### Version Compatibility
+
+| Minecraft | Java | Status |
+|---|---|---|
+| 1.21.8 | 21 | Paper runtime test passed |
+| 1.21.11 | 21 | Paper runtime test passed |
+| 26.1 | 25 | Spigot 26.1 family compatibility test passed |
+| 26.2 | 25 | Paper runtime test passed |
+| 26.3 | 25 | Paper runtime test passed |
+| 26.4.1 | 25 | Paper runtime test passed |
+
+- 1.21.9 and 1.21.10 are not supported.
+- 26.1.1, 26.1.2 and 26.4 are not separate support targets.
+- Paper does not publish a 26.1 server; 26.1 is verified through the Spigot 26.1 family.
 
 ---
 
@@ -537,7 +677,7 @@ mvn clean package
 Put the JAR into the server `plugins` folder:
 
 ```text
-target/PlayerLoginGuard-2.1.1.jar
+target/PlayerLoginGuard-2.3.0.jar
 ```
 
 Start the server once. The plugin generates:
@@ -545,6 +685,7 @@ Start the server once. The plugin generates:
 ```text
 plugins/PlayerLoginGuard/auth.yml
 plugins/PlayerLoginGuard/messages.yml
+plugins/PlayerLoginGuard/config.yml
 ```
 
 Edit the MySQL settings in `auth.yml`, then restart the server.
@@ -602,6 +743,39 @@ login-world:
 - `en` → `messages_en.yml`
 
 Changing the language requires a server restart. `/authadmin reload` only reloads the current message file.
+
+#### `config.yml`
+
+Dropped-item cleanup and update-check settings:
+
+```yaml
+item-clear:
+  interval-minutes: 15
+
+update-check:
+  enabled: true
+  repo: "yuxiawa5408/PlayerLoginGuard"
+  download-page: "https://github.com/yuxiawa5408/PlayerLoginGuard/releases"
+  interval-hours: 6
+```
+
+| Key | Purpose |
+|---|---|
+| `item-clear.interval-minutes` | Automatic cleanup interval in minutes, default 15, range 1–1440 |
+| `update-check.enabled` | Enable console update checking |
+| `update-check.repo` | GitHub repository in `owner/repo` format |
+| `update-check.download-page` | Fallback download page when no Release asset is found |
+| `update-check.interval-hours` | Check interval, default every 6 hours |
+
+Use `/clearlag interval <minutes>` to change the cleanup interval at runtime. The next cleanup is recalculated immediately and the value is saved to `config.yml`.
+
+The update checker requests:
+
+```text
+https://api.github.com/repos/yuxiawa5408/PlayerLoginGuard/releases/latest
+```
+
+If a newer plugin version exists, the console shows the new version and the release download link. It never broadcasts to players, does not spam when already up to date, and starts about two seconds after the plugin enables. A failed check only logs a warning.
 
 ---
 
@@ -697,6 +871,29 @@ Shows or changes your personal feature settings.
 | `speed` | Movement speed ActionBar |
 | `join` | Global join broadcast, cannot be toggled per player |
 
+#### `/clearlag`
+
+- Permission: `auth.admin`
+- Alias: `/cl`
+- Manages automatic dropped-item cleanup
+- Clears all dropped items in loaded worlds every 15 minutes by default
+- Automatic cleanup is logged to the console and is not broadcast to players
+
+| Command | Purpose |
+|---|---|
+| `/clearlag` | Show the current interval and next cleanup time |
+| `/clearlag status` | Same as `/clearlag` |
+| `/clearlag now` | Clear immediately and report the number of removed items |
+| `/clearlag interval <minutes>` | Change the interval, range 1–1440 minutes; takes effect immediately and is saved |
+
+Examples:
+
+```text
+/cl
+/cl now
+/cl interval 5
+```
+
 ---
 
 ### Pre-login Protection
@@ -765,12 +962,42 @@ mvn clean package
 Output:
 
 ```text
-target/PlayerLoginGuard-2.1.1.jar
+target/PlayerLoginGuard-2.3.0.jar
 ```
 
 ---
 
 ### Changelog
+
+#### v2.3.0
+
+- Added support for Minecraft 1.21.8, 1.21.11, 26.1, 26.2, 26.3 and 26.4.1
+- Kept 1.21.8 support
+- 1.21.9, 1.21.10, 26.1.1, 26.1.2 and 26.4 are not separate support targets
+- GameRule lookup now uses rule names, supporting both Paper 1.21.x names and Spigot/Paper 26.x names
+- 26.x servers require Java 25; the plugin bytecode remains Java 21 compatible
+- Added automatic plugin version checking
+- New versions and download links are printed to the console
+- Added `update-check.enabled`
+- Added `update-check.repo`
+- Added `update-check.download-page`
+- Added `update-check.interval-hours`
+- Update checks run asynchronously and never block the server thread
+- Update checks only write to the console and never broadcast to players
+- One universal `PlayerLoginGuard-2.3.0.jar` is now used for the supported versions
+
+#### v2.2.0
+
+- Added scheduled clearing of all dropped items
+- Default interval: every 15 minutes
+- Clears `Item` entities in all loaded worlds
+- Added `/clearlag`, alias `/cl`
+- Added `/clearlag now` for immediate cleanup
+- Added `/clearlag status` for interval and next cleanup time
+- Added `/clearlag interval <minutes>` to change the interval at runtime
+- Allowed interval: 1–1440 minutes; changes take effect immediately and are saved to `config.yml`
+- Automatic cleanup results are logged to the console, not broadcast to players
+- Added `config.yml`
 
 #### v2.1.1
 

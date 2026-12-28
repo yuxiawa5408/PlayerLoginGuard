@@ -1,5 +1,5 @@
 name: PlayerLoginGuard
-version: '2.1.1'
+version: '2.3.0'
 main: com.plugins.test.Plugins
 api-version: '1.21'
 authors: [ yuxiluer ]
@@ -27,6 +27,13 @@ commands:
   authadmin:
     description: 管理登录账户
     usage: /authadmin <status|reset|unregister|audit|reload>
+    permission: auth.admin
+    permission-message: "§c你没有权限使用这个命令"
+
+  clearlag:
+    description: 管理全服掉落物清理
+    usage: /clearlag <status|now|interval <分钟>>
+    aliases: [cl]
     permission: auth.admin
     permission-message: "§c你没有权限使用这个命令"
 

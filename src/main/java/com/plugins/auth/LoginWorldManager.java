@@ -67,11 +67,11 @@ public final class LoginWorldManager {
                 (int) Math.floor(config.loginY()),
                 (int) Math.floor(config.loginZ())
         );
-        loginWorld.setGameRule(GameRule.DO_MOB_SPAWNING, false);
-        loginWorld.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
-        loginWorld.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
-        loginWorld.setGameRule(GameRule.DO_FIRE_TICK, false);
-        loginWorld.setGameRule(GameRule.KEEP_INVENTORY, true);
+        setBooleanRule(loginWorld, false, "doMobSpawning", "spawn_mobs", "spawnMobs");
+        setBooleanRule(loginWorld, false, "doWeatherCycle", "advance_weather", "advanceWeather");
+        setBooleanRule(loginWorld, false, "doDaylightCycle", "advance_time", "advanceTime");
+        setBooleanRule(loginWorld, false, "doFireTick", "do_fire_tick", "fire_tick");
+        setBooleanRule(loginWorld, true, "keepInventory", "keep_inventory");
         loginWorld.setSpawnFlags(false, false);
         loginWorld.setStorm(false);
         loginWorld.setThundering(false);
@@ -192,6 +192,33 @@ public final class LoginWorldManager {
                 plugin.getLogger().warning("保存最后位置失败: " + e.getMessage());
             }
         });
+    }
+
+    /**
+     * 26.1 起 Spigot 的 GameRule 常量名改成了 Mojang 名称，例如
+     * DO_MOB_SPAWNING 变成 SPAWN_MOBS。按 GameRule.getName() 查找，
+     * 同时兼容 Paper 1.21.x 和 Spigot/Paper 26.x。
+     */
+    private void setBooleanRule(World world, boolean value, String... aliases) {
+        for (GameRule<?> rule : GameRule.values()) {
+            String name = normalizeRuleName(rule.getName());
+            for (String alias : aliases) {
+                if (!name.equals(normalizeRuleName(alias))) {
+                    continue;
+                }
+
+                if (rule.getType() == Boolean.class) {
+                    @SuppressWarnings("unchecked")
+                    GameRule<Boolean> booleanRule = (GameRule<Boolean>) rule;
+                    world.setGameRule(booleanRule, value);
+                }
+                return;
+            }
+        }
+    }
+
+    private static String normalizeRuleName(String name) {
+        return name.replace("_", "").toLowerCase(java.util.Locale.ROOT);
     }
 
     /**

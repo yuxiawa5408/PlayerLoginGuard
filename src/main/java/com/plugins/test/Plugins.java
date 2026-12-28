@@ -46,6 +46,8 @@ public final class Plugins extends JavaPlugin {
 
     private AuthManager authManager;
     private DatabaseManager databaseManager;
+    private ItemClearManager itemClearManager;
+    private UpdateChecker updateChecker;
 
     private class PlayerSettings {
         boolean memoryEnabled = true;
@@ -63,6 +65,19 @@ public final class Plugins extends JavaPlugin {
         pluginManager.registerEvents(new item(this),this);
 
         getCommand("fun").setExecutor(new FunCommand(this));
+
+        itemClearManager = new ItemClearManager(this);
+        itemClearManager.start();
+
+        updateChecker = new UpdateChecker(this);
+        updateChecker.start();
+
+        var clearLagCommand = getCommand("clearlag");
+        if (clearLagCommand != null) {
+            ClearLagCommand executor = new ClearLagCommand(itemClearManager);
+            clearLagCommand.setExecutor(executor);
+            clearLagCommand.setTabCompleter(executor);
+        }
 
         initAuth();
 
@@ -226,6 +241,12 @@ public final class Plugins extends JavaPlugin {
     @Override
     public void onDisable() {
         // Plugin shutdown logic
+        if (updateChecker != null) {
+            updateChecker.shutdown();
+        }
+        if (itemClearManager != null) {
+            itemClearManager.shutdown();
+        }
         if (authManager != null) {
             authManager.shutdown();
         }

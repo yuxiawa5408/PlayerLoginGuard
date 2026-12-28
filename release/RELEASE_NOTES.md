@@ -1,141 +1,111 @@
-# PlayerLoginGuard v2.1.1
+# PlayerLoginGuard v2.3.0
 
-**Minecraft 1.21.8 · Paper / Spigot · Java 21 · MySQL 8+**
+**Minecraft 1.21.8 / 1.21.11 / 26.1 / 26.2 / 26.3 / 26.4.1**  
+**Paper / Spigot · Java 21 / 25 · MySQL 8+**
 
-## 更新内容
+## 版本适配
 
-### 新增
+本次统一适配以下 Minecraft 版本：
 
-- 新增独立虚空登录世界 `PlayerLoginGuard_Void`
-- 未登录玩家进服后传送到虚空，而不是在最后下线位置原地罚站
-- 屏幕常驻显示登录/注册大字提示
-- 已注册玩家显示 `请输入 /l 登录`
-- 未注册玩家显示 `请输入 /reg <密码> <密码> 注册`
-- 注册成功后大字立即切换为登录提示
-- 登录成功后立即返回最后所在世界和坐标
-- 登录成功显示“登录成功！”，约 2 秒后清除
-- 新增 `mc_last_locations` 表，保存玩家最后正常游玩位置
-- 玩家在虚空内退出或被踢时，不会把虚空位置保存为返回点
-- 新增 `login-world` 配置段
-- 数据库 schema 版本升级到 3
+```text
+1.21.8
+1.21.11
+26.1
+26.2
+26.3
+26.4.1
+```
 
-### 修复
+明确不适配：
 
-- 修复未登录玩家仍可横向移动、悬空飞行的问题
-- 修复登录后没有摔落伤害的问题
-- 修复创造模式登录后切回生存仍然永久无敌的问题
-- 修复插件自身的传送拦截导致玩家无法进入虚空世界的问题
-- 修复旧 `messages.yml` 缺少新增提示键时显示 `Missing message` 的问题
-- 修复 Essentials `teleport-safety` 拒绝传送到无方块虚空的问题
-- 虚空出生点下方增加 3×3 隐形屏障平台，视觉仍是虚空
-- 修复登录后返回位置丢失的问题
-- 修复注册成功后 60 秒踢出倒计时不重置的问题
-- 修复登录成功后大字提示不消失的问题
-- 修复登录后行走速度、飞行、重力等状态异常的问题
-
-### 行为变化
-
-- 未登录玩家不再固定在最后下线位置，而是统一进入虚空世界
-- 登录成功后返回最后所在世界和坐标（主世界/下界/末地）
-- 第一次注册的新玩家没有历史位置时，返回主世界出生点
-- 生存/冒险模式登录后恢复摔落伤害
-- 旁观模式保持无敌
-- 聊天栏 5 秒提示仍然保留，但 Title 不再每 5 秒刷新，而是常驻显示
-
-## 升级说明
-
-1. 停止服务器。
-2. 替换 `plugins/PlayerLoginGuard-2.1.1.jar`。
-3. 启动服务器。
-
-首次启动会自动：
-
-- 创建 `PlayerLoginGuard_Void` 世界
-- 创建 `mc_last_locations` 表
-- 升级数据库 schema 到 3
-
-旧 `auth.yml` 没有 `login-world` 时使用默认配置。  
-旧 `messages.yml` 缺少新键时自动使用 JAR 内默认提示，不需要删除原文件。
-
-## 配置
-
-```yaml
-login-world:
-  enabled: true
-  world-name: "PlayerLoginGuard_Void"
-  x: 0.5
-  y: 64.0
-  z: 0.5
+```text
+1.21.9
+1.21.10
+26.1.1
+26.1.2
+26.4
 ```
 
 说明：
 
-- `enabled`：是否启用虚空登录世界
-- `world-name`：虚空世界名称
-- `x/y/z`：虚空世界出生点
-- 虚空出生点下方会放置 3×3 隐形屏障，避免 Essentials 的 `teleport-safety` 取消传送
+- 1.21.8 / 1.21.11 使用 Java 21
+- 26.1+ 使用 Java 25
+- 插件字节码保持 Java 21 兼容
+- 使用统一的 `PlayerLoginGuard-2.3.0.jar`
+- Paper 官方没有发布 26.1 服务端；26.1 通过 Spigot 26.1 系列验证
+- 26.1.2 只用于 26.1 系列兼容性验证，不作为单独的适配目标
 
-## 数据库
+## 修复
 
-```text
-mc_accounts
-auth_audit
-auth_schema
-mc_last_locations
+- 修复 Spigot/Paper 26.x 的 `GameRule` 重命名导致启动失败：
+  - `DO_MOB_SPAWNING` → `SPAWN_MOBS`
+  - `DO_WEATHER_CYCLE` → `ADVANCE_WEATHER`
+  - `DO_DAYLIGHT_CYCLE` → `ADVANCE_TIME`
+- 改为按 `GameRule.getName()` 动态查找规则，兼容 1.21.x 和 26.x
+- 26.x 上插件可正常创建虚空世界
+
+## 新增：版本更新检测
+
+- 插件启动后异步检查 GitHub Releases 是否有新版本
+- 有更新时在服务器控制台输出：
+  - 新版本号
+  - 当前版本
+  - 下载链接
+- 只输出到控制台，不广播给玩家
+- 没有新版本时不刷屏
+- 检查失败只记录警告，不影响插件运行
+- 默认每 6 小时检查一次，启动后约 2 秒进行首次检查
+- 优先使用 Release 中的 JAR 资源下载地址
+
+## 新增配置
+
+```yaml
+update-check:
+  enabled: true
+  repo: "yuxiawa5408/PlayerLoginGuard"
+  download-page: "https://github.com/yuxiawa5408/PlayerLoginGuard/releases"
+  interval-hours: 6
 ```
 
-`auth_schema` 当前版本：`3`
+说明：
 
-## 命令
+- `enabled`：是否启用检查
+- `repo`：GitHub 仓库，格式 `owner/repo`
+- `download-page`：找不到 Release 资源时使用的下载页面
+- `interval-hours`：检查间隔小时数
 
-```text
-/register <密码> <确认密码>
-/login <密码>
-/resetpwd <玩家ID> <原密码> <新密码>
+## 验证结果
 
-/authadmin status
-/authadmin reset <玩家> <新密码>
-/authadmin unregister <玩家>
-/authadmin audit [数量]
-/authadmin reload
+| 版本 | 运行验证 |
+|---|---|
+| 1.21.8 | Paper 通过 |
+| 1.21.11 | Paper 通过 |
+| 26.1 | Spigot 26.1 系列验证通过 |
+| 26.2 | Paper 通过 |
+| 26.3 | Paper 通过 |
+| 26.4.1 | Paper 通过 |
 
-/fun
-/fun memory on|off
-/fun sound on|off
-/fun speed on|off
-```
+## 升级说明
 
-别名：
+1. 停止服务器。
+2. 替换 `plugins/PlayerLoginGuard-2.3.0.jar`。
+3. 启动服务器。
 
-```text
-/reg
-/l
-```
+旧 `config.yml` 没有 `update-check` 时使用默认配置。  
+旧 `auth.yml` 和 `messages.yml` 不需要删除。
 
 ## 注意
 
-- 需要 Java 21。
+- 1.21.8 / 1.21.11 需要 Java 21。
+- 26.1+ 需要 Java 25。
 - 需要 MySQL 8.0 或更高版本。
-- MySQL 用户需要有创建数据库和数据表的权限。
 - 不要使用默认密码 `change_me`。
 - `auth.yml` 包含数据库明文密码，请勿提交到公开仓库。
 - `/login <密码>` 可能出现在客户端命令记录或服务器日志中。
-- 虚空世界是独立空世界，不是 Paper 的自定义维度；玩家体验上等同于一个虚空维度。
-- 创造模式本身不会受到摔落伤害；从创造切回生存后插件会清除无敌标志。
+- 虚空世界是独立空世界，不是 Paper 自定义维度。
 
 ## English Summary
 
-PlayerLoginGuard v2.1.1 adds a void login world, persistent title prompts, last-location return and fixes for movement freezing, fall damage and teleport blocking.
+PlayerLoginGuard v2.3.0 supports Minecraft 1.21.8, 1.21.11, 26.1, 26.2, 26.3 and 26.4.1 on Paper/Spigot. It keeps 1.21.8 support and fixes Spigot/Paper 26.x GameRule renames by resolving gamerules dynamically.
 
-Key changes:
-
-- Unauthenticated players are moved to `PlayerLoginGuard_Void`.
-- Persistent title: `/l` for registered players, `/reg <password> <password>` for new players.
-- After registration, the title switches to login and the 60-second timeout restarts.
-- Successful login returns the player to the last world and coordinates and shows `Login successful!` for about 2 seconds.
-- Added `mc_last_locations` and database schema version 3.
-- Fixed fall damage after login, especially after switching from creative to survival.
-- Fixed the plugin's own teleport blocker preventing entry to the void world.
-- Fixed `Missing message` when an existing `messages.yml` lacks new keys.
-
-See `readme.md` for full Chinese and English documentation.
+It also adds asynchronous plugin update checking. When a newer GitHub release is found, the server console prints the new version and the release download link. The check never broadcasts to players and does not block the server thread.
